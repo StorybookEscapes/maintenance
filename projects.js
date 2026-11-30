@@ -1190,9 +1190,7 @@ function pjParseReport(text) {
     inspDate = toISO(metaMatch[2]);
   }
 
-  // Inspector contact from signature block: "NAME -- Inspector PHONE EMAIL"
-  // Bearadise: "DONALD SHROPSHIRE II -- Inspector 865-263-1983 dshropshire@gatlinburgtn.gov"
-  // Wizard's: "Matthew Rich(FMO2) -- Fire Inspector -- 865-441-4547 mrich@seviercountytn.gov"
+  // Inspector contact from a signature block: a name, the word Inspector, then a phone and an email.
   const sigMatch = fullText.match(/(\w[\w\s().]+?)\s+--\s+(?:Fire\s+)?Inspector\s*(?:--\s*)?([\d()-]{10,})\s+([\w.@+-]+@[\w.-]+)/i);
   if (sigMatch) {
     if (!inspector) inspector = sigMatch[1].trim();
@@ -1200,7 +1198,7 @@ function pjParseReport(text) {
     inspEmail = sigMatch[3].trim();
   }
 
-  // Address: "Address  Suite  City  State  Zip  734 HEIDEN DR  --  GATLINBURG  TN  37738"
+  // Address block shape: "Address  Suite  City  State  Zip  NUMBER STREET  --  CITY  ST  ZIP"
   const addrMatch = fullText.match(/Address\s+(?:Suite\s+)?(?:City\s+)?(?:State\s+)?(?:Zip\s+)?([\d]+\s+[\w\s]+?)\s+--\s+([\w\s]+?)\s{2,}(\w{2})\s+(\d{5})/i);
   if (addrMatch) {
     const street = addrMatch[1].trim().replace(/\s+/g, ' ');

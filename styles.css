@@ -15,8 +15,8 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min
 #login-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;background:var(--green);color:#fff;font-family:'DM Sans',sans-serif}
 #login-screen .login-box{text-align:center;max-width:360px;padding:40px}
 #login-screen h1{font-family:'Cormorant Garamond',serif;font-size:2.2rem;margin-bottom:6px;color:var(--gold-light)}
-#login-screen p{font-size:.88rem;color:rgba(255,255,255,.6);margin-bottom:28px}
-#login-screen #g_id_signin{display:inline-block}
+#login-screen p{font-size:.88rem;color:rgba(255,255,255,.75);margin-bottom:16px}
+#login-screen a{color:var(--gold-light);font-weight:600}
 header{background:var(--green);padding:0 24px;height:58px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.2);gap:16px}
 .hbrand{display:flex;align-items:center;gap:10px;flex-shrink:0}
 .hlogo{height:32px}
