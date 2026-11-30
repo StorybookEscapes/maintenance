@@ -389,11 +389,15 @@ function decodeAuthPayload(token){
   if(window.maintenanceAuth?.readPayload)return window.maintenanceAuth.readPayload(token);
   return JSON.parse(decodeURIComponent(Array.from(atob(token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')),c=>'%'+c.charCodeAt(0).toString(16).padStart(2,'0')).join('')));
 }
+// Production auth.js pins the signed-in account for this tab. The fallback
+// keeps a saved Google sign-in usable for admin calls such as HostBuddy import.
+let _authTabEmail='';
 function getAuthToken(){
-  // The GitHub Pages origin must not read an admin bearer out of localStorage.
-  // Other sites on storybookescapes.github.io share that store.
   if(window.maintenanceAuth?.getToken)return window.maintenanceAuth.getToken();
-  return null;
+  try{const token=localStorage.getItem('se_auth_token');if(!token)return null;
+    const email=String(decodeAuthPayload(token).email||'').toLowerCase();if(!email)return null;
+    if(_authTabEmail&&email!==_authTabEmail)return null;_authTabEmail=email;return token;
+  }catch(e){return null;}
 }
 // ── Auth health helpers ──
 function isTokenExpired(){
@@ -6313,17 +6317,56 @@ function clOpenTaskFromCleaning(taskId) {
   setTimeout(() => openDetail(taskId), 100);
 }
 
+const HB_PORTAL_URL='https://storybook-webhook.vercel.app/maintenance/';
+function hbAuthHeaders(){
+  const headers={};
+  const token=typeof getAuthToken==='function'?getAuthToken():null;
+  if(token)headers.Authorization='Bearer '+token;
+  else if(HB_CONFIG.apiToken)headers.Authorization='Bearer '+HB_CONFIG.apiToken;
+  return headers;
+}
+function hbQueueMessage(text){
+  const el=document.getElementById('hb-wrap');
+  if(!el)return;
+  el.replaceChildren();
+  const banner=document.createElement('div');
+  banner.className='hb-banner';
+  banner.setAttribute('role','status');
+  const msg=document.createElement('div');
+  msg.className='hb-item-prob';
+  msg.textContent=text+' ';
+  const link=document.createElement('a');
+  link.href=HB_PORTAL_URL;
+  link.rel='noreferrer';
+  link.textContent='Open the password portal';
+  msg.appendChild(link);
+  banner.appendChild(msg);
+  el.appendChild(banner);
+}
 async function hbFetch() {
   if (!HB_CONFIG.apiUrl) return;
   try {
-    const headers = {};
-    if (HB_CONFIG.apiToken) headers['Authorization'] = 'Bearer ' + HB_CONFIG.apiToken;
+    const headers = hbAuthHeaders();
+    if(!headers.Authorization){
+      hbQueueMessage('HostBuddy import needs a staff Google sign-in on this page.');
+      return;
+    }
     const r = await fetch(HB_CONFIG.apiUrl + '/api/tasks', { headers, signal: AbortSignal.timeout(10000) });
-    if (!r.ok) return;
+    if(r.status===401||r.status===403){
+      hbQueueMessage('This page could not open the HostBuddy queue. Sign in again with Google, or import alerts from the password portal.');
+      return;
+    }
+    if (!r.ok){
+      hbQueueMessage('HostBuddy import did not load. Use the password portal if this keeps happening.');
+      return;
+    }
     const data = await r.json();
     hbItems = (data.items || []).filter(x=>![...hbDismissed,...hbDispositions].some(d=>d.id===x.id));
     renderHB();
-  } catch (e) { console.warn('HostBuddy fetch failed:', e.message); }
+  } catch (e) {
+    console.warn('HostBuddy fetch failed:', e.message);
+    hbQueueMessage('HostBuddy import could not reach the server from this page. Open the password portal to import alerts.');
+  }
 }
 
 async function hbStartPolling() {
@@ -6680,12 +6723,13 @@ async function hbRemoveFromServer(id) {
   }
   if (!HB_CONFIG.apiUrl) return;
   try {
-    const headers = {};
-    if (HB_CONFIG.apiToken) headers['Authorization'] = 'Bearer ' + HB_CONFIG.apiToken;
+    const headers = hbAuthHeaders();
     headers['Content-Type']='application/json';
+    if(!headers.Authorization)throw new Error('HostBuddy dismiss needs a staff Google sign-in. Open the password portal to finish this.');
     const response=await fetch(HB_CONFIG.apiUrl + '/api/tasks?id=' + encodeURIComponent(id), { method: 'DELETE', headers, body:JSON.stringify({requestId:'hb_'+crypto.randomUUID()}), signal: AbortSignal.timeout(8000) });
+    if(response.status===401||response.status===403)throw new Error('This page could not update the HostBuddy queue. Open the password portal to finish Import or Dismiss.');
     if(!response.ok)throw new Error('External queue cleanup unconfirmed');
-  } catch (e) { throw new Error('External queue cleanup unconfirmed'); }
+  } catch (e) { throw new Error(e&&e.message?e.message:'External queue cleanup unconfirmed'); }
 }
 
 // ── Suggested by Claude: review list (2026-10-04) ─────────────
