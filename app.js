@@ -1,8 +1,14 @@
-// ── User Name Mapping (for note attribution) ─────────────────
-const USER_NAME_MAP={'cb@chipburns.com':'Chip','properties@chipburns.com':'Chip'};
+// Note attribution uses the signed-in account's display name.
 function getCurrentUserName(){
-  try{const t=getAuthToken();if(t){const p=decodeAuthPayload(t);return USER_NAME_MAP[(p.email||'').toLowerCase()]||p.name||'Admin';}}catch(e){}
-  return 'Chip'; // fallback for dev
+  try{
+    const t=getAuthToken();
+    if(t){
+      const p=decodeAuthPayload(t);
+      const name=String(p.name||'').trim();
+      if(name) return name;
+    }
+  }catch(e){}
+  return 'Admin';
 }
 
 // ── Hospitable REST API v2 (replaces iCal) ──────────────────
@@ -35,50 +41,29 @@ const NBS = [
   {id:'alpine',name:'Alpine Mountain Village',sub:'Pigeon Forge, TN',cls:'alpine',props:['hero','hibernation']},
   {id:'hillside',name:'Hillside Haven',sub:'Lake Martin, AL',cls:'hillside',props:['hillside_big','hillside_cottage']},
 ];
+// Names and ids only. Street addresses and door codes are not shipped here.
 const PROPS = [
-  {id:'prc1',name:'PRC - 1 - Forge in the Forest',address:'1627 Paradise Ridge Dr. Unit 1',door:'1471'},
-  {id:'prc2',name:'PRC - 2 - Bluebird Bungalow',address:'1627 Paradise Ridge Dr. Unit 2',door:'1472'},
-  {id:'prc3',name:'PRC - 3 - The Rustic Rose',address:'1627 Paradise Ridge Dr. Unit 3',door:'1473'},
-  {id:'prc4',name:'PRC - 4 - Snuggle Shack',address:'1627 Paradise Ridge Dr. Unit 4',door:'1474'},
-  {id:'prc5',name:'PRC - 5 - Pink Paradise',address:'1627 Paradise Ridge Dr. Unit 5',door:'1475'},
-  {id:'prc6',name:"PRC - 6 - Ringbearer's Roost",address:'1627 Paradise Ridge Dr. Unit 6',door:'1476'},
-  {id:'umc10',name:'UMC - 10: The Whispering Wand',address:'1181 Upper Middle Creek Rd., Cabin 10',door:'5582'},
-  {id:'umc20',name:'UMC - 20 - Honey Haven',address:'1181 Upper Middle Creek Rd., Cabin 20',door:'5583'},
-  {id:'umc30',name:'UMC - 30 - Rebel Refuge',address:'1181 Upper Middle Creek Rd., Cabin 30',door:'5584'},
-  {id:'umc40',name:'UMC - 40 - Lookout on the Roadside',address:'1181 Upper Middle Creek Rd., Cabin 40',door:'5581'},
-  {id:'umc50',name:'UMC - 50 - Rosy Ridge',address:'1619 Rebel Hill Dr. Cabin 50',door:'5585'},
-  {id:'umc60',name:'UMC - 60 - Hero Hangout',address:'1619 Rebel Hill Dr. Cabin 60',door:'5586'},
-  {id:'bearadise',name:'Bearadise Lodge',address:'734 Heiden Dr. Gatlinburg, TN',door:'1967'},
-  {id:'wizards',name:"The Wizard's Edge",address:'658 Pinecrest Dr., Gatlinburg, TN',door:'4558'},
-  {id:'hibernation',name:'Hibernation Station',address:'335 Alpine Mountain Way, Pigeon Forge, TN',door:'4558'},
-  {id:'hero',name:'Hero Hideout',address:'2382 Alpine Village Way, Pigeon Forge, TN',door:'3940'},
+  {id:'prc1',name:'PRC - 1 - Forge in the Forest'},
+  {id:'prc2',name:'PRC - 2 - Bluebird Bungalow'},
+  {id:'prc3',name:'PRC - 3 - The Rustic Rose'},
+  {id:'prc4',name:'PRC - 4 - Snuggle Shack'},
+  {id:'prc5',name:'PRC - 5 - Pink Paradise'},
+  {id:'prc6',name:"PRC - 6 - Ringbearer's Roost"},
+  {id:'umc10',name:'UMC - 10: The Whispering Wand'},
+  {id:'umc20',name:'UMC - 20 - Honey Haven'},
+  {id:'umc30',name:'UMC - 30 - Rebel Refuge'},
+  {id:'umc40',name:'UMC - 40 - Lookout on the Roadside'},
+  {id:'umc50',name:'UMC - 50 - Rosy Ridge'},
+  {id:'umc60',name:'UMC - 60 - Hero Hangout'},
+  {id:'bearadise',name:'Bearadise Lodge'},
+  {id:'wizards',name:"The Wizard's Edge"},
+  {id:'hibernation',name:'Hibernation Station'},
+  {id:'hero',name:'Hero Hideout'},
   // SOLD June 2026. Kept only so its past records still show a name; it is in no neighborhood,
   // so it appears in no lists, pickers or calendars. (2026-10-24)
-  {id:'magic',name:'Magic Mountain (sold)',address:'1775 Bluff Ridge Rd. Sevierville, TN',door:'4558',retired:true},
-  {id:'hillside_big',name:'Hillside Haven - The Big House',address:'226 Oak Hill, Jacksons Gap, AL',door:'4425'},
-  {id:'hillside_cottage',name:'Hillside Haven - The Cottage',address:'218 Oak Hill, Jacksons Gap, AL',door:'0812'},
-];
-const DEF_VENDORS = [
-  {id:'v1',name:'Lisa Hawthorne',phone:'(936) 648-3940',email:'',role:'Head Cleaner',categories:['cleaning'],note:'Primary cleaner for all Smokies properties. Provides linens, soaps, paper products.'},
-  {id:'v3',name:'Alisha Brown',phone:'(517) 320-6670',email:'',role:'Cleaning Coordinator',categories:['cleaning'],note:"Lisa's daughter and inspector. Contact when Lisa is unavailable."},
-  {id:'v4',name:'Michael Gilchrist',phone:'(423) 608-4516',email:'',role:'Handyman',categories:['handyman','electrical'],note:'$65 service fee plus hourly. Light carpentry, electrical, and plumbing repairs.'},
-  {id:'v5',name:'Justin Nelson',phone:'(865) 801-1338',email:'',role:'Handyman / Landscaping',categories:['handyman','landscaping'],note:'Maintains several properties. Available for light handyman work.'},
-  {id:'v6',name:'Gary Moyers Plumbing',phone:'(865) 850-5254',email:'',role:'Plumber — Primary',categories:['plumbing'],note:'First call for plumbing. Often same-day. Venmo payment — Chip handles.'},
-  {id:'v7',name:'Javier Soto',phone:'(865) 315-5445',email:'',role:'Plumber — Emergency',categories:['plumbing'],note:'Fast response for emergencies.'},
-  {id:'v8',name:'Whaley Mechanical (Brandon)',phone:'(865) 243-4083',email:'',role:'HVAC / Electrical — Primary',categories:['hvac','electrical'],note:'First call for HVAC and electrical. Very reasonably priced. Does not work after hours.'},
-  {id:'v9',name:'Ambient Services',phone:'(865) 366-1789',email:'',role:'HVAC / Electrical — Backup',categories:['hvac','electrical'],note:'Solid work but often overpriced. Always available same day.'},
-  {id:'v10',name:'All About Bugs',phone:'(865) 453-5574',email:'',role:'Pest Control — Monthly',categories:['pest','bed_bugs'],note:'Monthly service started Jan 2026. Ask for Justice (GM).'},
-  {id:'v11',name:'Rocky Top Pest Control',phone:'(423) 613-9955',email:'',role:'Pest Control — Reactive',categories:['pest'],note:'Reactionary only. Ask for Tami.'},
-  {id:'v12',name:'Sevier Lawn and Scapes (Jeff)',phone:'(865) 410-3778',email:'',role:'Landscaping — Projects',categories:['landscaping'],note:'For larger landscaping projects.'},
-  {id:'v13',name:'Valley Pools and Spas (Jamie)',phone:'(865) 908-0025',email:'',role:'Hot Tub Specialist',categories:['hot_tub'],note:'Services Bearadise Lodge swimspa, Rebel Refuge, Hero Hangout.'},
-  {id:'v14',name:'Aqua Flow Spas (Michael Luciano)',phone:'(865) 304-4907',email:'',role:'Hot Tub Specialist',categories:['hot_tub'],note:"Services Magic Mountain, Hero Hideout, The Wizard's Edge."},
-  {id:'v15',name:'Hot Tubs Etc.',phone:'(865) 453-1136',email:'',role:'Hot Tub Specialist',categories:['hot_tub'],note:'Services Hibernation Station.'},
-  {id:'v16',name:'Bill Parton',phone:'(865) 603-9590',email:'partondj48@gmail.com',role:'Pool Vendor',categories:['pool'],note:'Pool vendor for Magic Mountain and Bearadise Lodge.'},
-  {id:'v17',name:'D&J Enterprises',phone:'(865) 453-6434',email:'',role:'Arcade / Billiards',categories:['arcade'],note:'Text or call. Also handles felt and pocket replacement.'},
-  {id:'v18',name:'Top Septic',phone:'(865) 599-1690',email:'',role:'Septic',categories:['septic'],note:'Text for timely response.'},
-  {id:'v19',name:'Aqua Clear Water Systems',phone:'(865) 986-4234',email:'',role:'Water Filtration',categories:['water'],note:'Services Magic Mountain and Paradise Ridge. Follow up to confirm visits.'},
-  {id:'v20',name:'Dog Inspectors (Chuck Nelson)',phone:'(615) 491-6119',email:'',role:'Bed Bug Inspection',categories:['bed_bugs'],note:'Canine inspection for bed bug detection.'},
-  {id:'v21',name:'Tennessee Fumigation (Terry Hazelwood)',phone:'(865) 755-7105',email:'',role:'Bed Bug Treatment',categories:['bed_bugs'],note:'Same or next day fumigation. Property ready in approximately 24 hours.'},
+  {id:'magic',name:'Magic Mountain (sold)',retired:true},
+  {id:'hillside_big',name:'Hillside Haven - The Big House'},
+  {id:'hillside_cottage',name:'Hillside Haven - The Cottage'},
 ];
 const DEF_RECURRING = [
   {id:'rc1',name:'HVAC Filter Replacement',properties:['all'],category:'hvac',frequency:'monthly',vendor:'Whaley Mechanical (Brandon)',notes:'Replace all HVAC filters monthly.',nextDue:'2026-05-01'},
@@ -405,7 +390,7 @@ function decodeAuthPayload(token){
   return JSON.parse(decodeURIComponent(Array.from(atob(token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')),c=>'%'+c.charCodeAt(0).toString(16).padStart(2,'0')).join('')));
 }
 // Production auth.js pins the signed-in account for this tab. The fallback
-// keeps the existing vendor/dev views and staged older auth.js compatible.
+// keeps a saved Google sign-in usable for admin calls such as HostBuddy import.
 let _authTabEmail='';
 function getAuthToken(){
   if(window.maintenanceAuth?.getToken)return window.maintenanceAuth.getToken();
@@ -700,12 +685,13 @@ async function load() {
     tasksLoadedOk = false;
   }
   _snapshotTaskBaseline(tasks); // server state as loaded (2026-10-04 merge)
-  // Vendors — defaults are written ONLY when the server confirms se_v is empty.
+  // The vendor directory lives in se_v. A confirmed-empty read stays empty
+  // and is not filled from a contact list shipped in this file.
   // A failed read leaves the list empty and blocks saves. 2026-09-29 fix.
   try{
     const r=await _kvGetStrict('se_v');
-    if(r){vendors=JSON.parse(r.value);}
-    else{vendors=JSON.parse(JSON.stringify(DEF_VENDORS));await save('se_v',vendors);}
+    vendors=r?JSON.parse(r.value):[];
+    if(!Array.isArray(vendors))throw new Error('Invalid vendor directory');
     vendorsLoadedOk=true;_vendorsLoadedCount=vendors.length;_vendorBaseline=_snapById(vendors);
   }catch(e){
     console.error('[SAFETY] se_v load failed — vendor writes are BLOCKED until page reload:',e);
@@ -1029,18 +1015,17 @@ const _nbVirtualProps={
 };
 const getNb=id=>_nbMap[id]||_nbById[id]||null;
 const getProp=id=>_propMap[id]||_nbVirtualProps[id]||null;
-// Resolve a cabin's current door code: prefer the Property Bible
-// (profile.access.front_door.code) so Chip's edits in the Properties tab
-// flow through to vendor sheets, group scheduler, and {door_code} SMS
-// substitutions. Falls back to the legacy hardcoded PROPS.door so any
-// cabin whose profile isn't migrated still works.
+// Door codes come from the signed-in Hospitable propinfo read
+// (GET /api/hospitable?action=propinfo). This file does not ship a fallback code.
 function getDoorCode(propOrId){
-  // 2026-10-04: door code comes from Hospitable (the custom code guests receive),
-  // falling back to the built-in PROPS list if Hospitable hasn't loaded.
   const prop=typeof propOrId==='string'?getProp(propOrId):propOrId;
-  const id=prop&&prop.id;
+  const id=(prop&&prop.id)||(typeof propOrId==='string'?propOrId:'');
   const fromHosp=id&&HOSP_INFO[id]&&HOSP_INFO[id].doorCode;
-  return fromHosp||(prop&&prop.door)||'';
+  return fromHosp||'';
+}
+function doorCodeLabel(propOrId){
+  const code=getDoorCode(propOrId);
+  return code?('Code: '+code):'Door code: ask Chip';
 }
 // WiFi + door codes per cabin from Hospitable (via /api/hospitable?action=propinfo).
 let HOSP_INFO={};
@@ -1968,10 +1953,9 @@ function _gsRender(){
       const shortName=propName.replace(/^(PRC|UMC)\s*-\s*\d+\s*-\s*/,'');
       const nbCls=getNbCls(pid);
       const addr=p&&p.address?p.address:'';
-      const door=getDoorCode(p);
       const metaParts=[];
       if(addr)metaParts.push(`<a href="https://maps.google.com/?q=${encodeURIComponent(addr)}" target="_blank">${addr}</a>`);
-      if(door)metaParts.push('Code: '+door);
+      metaParts.push(doorCodeLabel(p));
       h+=`<div class="gs-prop-block">
         <div class="vs-prop-header" style="border-left-color:var(--${nbCls})">
           <div class="vs-prop-name">${shortName}</div>
@@ -2163,10 +2147,9 @@ function _gsRenderSuccess(){
     const shortName=(p?p.name:pid).replace(/^(PRC|UMC)\s*-\s*\d+\s*-\s*/,'');
     const nbCls=getNbCls(pid);
     const addr=p&&p.address?p.address:'';
-    const door=getDoorCode(p);
     const metaParts=[];
     if(addr)metaParts.push(`<a href="https://maps.google.com/?q=${encodeURIComponent(addr)}" target="_blank">${addr}</a>`);
-    if(door)metaParts.push('Code: '+door);
+    metaParts.push(doorCodeLabel(p));
     body+=`<div class="vs-prop-header" style="border-left-color:var(--${nbCls})">
       <div class="vs-prop-name">${shortName}</div>
       ${metaParts.length?`<div class="vs-prop-meta">${metaParts.join(' &middot; ')}</div>`:''}
@@ -4644,7 +4627,7 @@ async function sendAllTasksLink(vendorName,tel){
 }
 
 function buildSMS(t,p,v){
-  const pn=p?p.name:t.property,addr=p?p.address:'',door=getDoorCode(p);
+  const pn=p?p.name:t.property,addr=p&&p.address?p.address:'',door=getDoorCode(p)||'ask Chip';
   const urg=t.urgent?'\n\nThis is URGENT — same-day response needed if possible.':'';
   let ds;
   if(t.date){ds=`Scheduled for: ${t.date}`;}
@@ -5939,13 +5922,13 @@ function showToast(msg,cls='',undoFn=null,duration=0){
 // haven't been seen yet — when they show up the address fallback in
 // _aabAddressToCabin will resolve them, and they should be added here.
 const AAB_ACCT_TO_CABIN = {
-  '3000':'bearadise',     // 734 Heiden Dr
+  '3000':'bearadise',
   '11147':'prc1','11148':'prc2','11151':'prc5',
   '11154':'umc10','11155':'umc20','11156':'umc30','11157':'umc40','11159':'umc50','11160':'umc60',
-  '11161':'hero',         // 2382 Alpine Village Way
-  '11162':'hibernation',  // 335 Alpine Mountain Way
-  '11163':'magic',        // 1775 Bluff Ridge Rd
-  '11164':'wizards'       // 658 Pinecrest Dr
+  '11161':'hero',
+  '11162':'hibernation',
+  '11163':'magic',
+  '11164':'wizards'
 };
 
 let _aabPdfLib=null;
@@ -5978,28 +5961,20 @@ async function _aabExtractText(file){
   return out;
 }
 
-// Address → cabin id fallback. Normalizes both sides for fuzzy match.
+// Match a PDF address against the signed-in property catalog. This file
+// does not contain street addresses; se_props supplies them after login.
 function _aabAddressToCabin(addr){
   if(!addr)return null;
-  const n=addr.toLowerCase().replace(/[.,]/g,'').replace(/\s+/g,' ').trim();
-  // Direct address numbers + street stems are unique enough across PROPS
-  if(/1627 paradise ridge/.test(n)){
-    const m=n.match(/(?:unit|#)\s*(\d)/);if(m)return 'prc'+m[1];
+  const n=addr.toLowerCase().replace(/[.,#]/g,'').replace(/\s+/g,' ').trim();
+  let best=null, bestLen=0;
+  for(const p of PROPS){
+    const a=String(p.address||'').toLowerCase().replace(/[.,#]/g,'').replace(/\s+/g,' ').trim();
+    if(a.length<8) continue;
+    if(n.includes(a)||a.includes(n)){
+      if(a.length>bestLen){ best=p.id; bestLen=a.length; }
+    }
   }
-  if(/1181 upper middle creek/.test(n)){
-    const m=n.match(/(?:cabin|unit|#)\s*(\d{2})/);if(m)return 'umc'+m[1];
-  }
-  if(/1619 rebel hill/.test(n)){
-    const m=n.match(/(?:cabin|unit|#)\s*(\d{2})/);if(m)return 'umc'+m[1];
-  }
-  if(/734 heiden/.test(n))return 'bearadise';
-  if(/658 pinecrest/.test(n))return 'wizards';
-  if(/1775 bluff ridge/.test(n))return 'magic';
-  if(/335 alpine mountain/.test(n))return 'hibernation';
-  if(/2382 alpine village/.test(n))return 'hero';
-  if(/226 oak hill/.test(n))return 'hillside_big';
-  if(/218 oak hill/.test(n))return 'hillside_cottage';
-  return null;
+  return best;
 }
 
 // Resolve the year for a "(M/D)" service date given the email-header date.
@@ -6342,17 +6317,56 @@ function clOpenTaskFromCleaning(taskId) {
   setTimeout(() => openDetail(taskId), 100);
 }
 
+const HB_PORTAL_URL='https://storybook-webhook.vercel.app/maintenance/';
+function hbAuthHeaders(){
+  const headers={};
+  const token=typeof getAuthToken==='function'?getAuthToken():null;
+  if(token)headers.Authorization='Bearer '+token;
+  else if(HB_CONFIG.apiToken)headers.Authorization='Bearer '+HB_CONFIG.apiToken;
+  return headers;
+}
+function hbQueueMessage(text){
+  const el=document.getElementById('hb-wrap');
+  if(!el)return;
+  el.replaceChildren();
+  const banner=document.createElement('div');
+  banner.className='hb-banner';
+  banner.setAttribute('role','status');
+  const msg=document.createElement('div');
+  msg.className='hb-item-prob';
+  msg.textContent=text+' ';
+  const link=document.createElement('a');
+  link.href=HB_PORTAL_URL;
+  link.rel='noreferrer';
+  link.textContent='Open the password portal';
+  msg.appendChild(link);
+  banner.appendChild(msg);
+  el.appendChild(banner);
+}
 async function hbFetch() {
   if (!HB_CONFIG.apiUrl) return;
   try {
-    const headers = {};
-    if (HB_CONFIG.apiToken) headers['Authorization'] = 'Bearer ' + HB_CONFIG.apiToken;
+    const headers = hbAuthHeaders();
+    if(!headers.Authorization){
+      hbQueueMessage('HostBuddy import needs a staff Google sign-in on this page.');
+      return;
+    }
     const r = await fetch(HB_CONFIG.apiUrl + '/api/tasks', { headers, signal: AbortSignal.timeout(10000) });
-    if (!r.ok) return;
+    if(r.status===401||r.status===403){
+      hbQueueMessage('This page could not open the HostBuddy queue. Sign in again with Google, or import alerts from the password portal.');
+      return;
+    }
+    if (!r.ok){
+      hbQueueMessage('HostBuddy import did not load. Use the password portal if this keeps happening.');
+      return;
+    }
     const data = await r.json();
     hbItems = (data.items || []).filter(x=>![...hbDismissed,...hbDispositions].some(d=>d.id===x.id));
     renderHB();
-  } catch (e) { console.warn('HostBuddy fetch failed:', e.message); }
+  } catch (e) {
+    console.warn('HostBuddy fetch failed:', e.message);
+    hbQueueMessage('HostBuddy import could not reach the server from this page. Open the password portal to import alerts.');
+  }
 }
 
 async function hbStartPolling() {
@@ -6709,12 +6723,13 @@ async function hbRemoveFromServer(id) {
   }
   if (!HB_CONFIG.apiUrl) return;
   try {
-    const headers = {};
-    if (HB_CONFIG.apiToken) headers['Authorization'] = 'Bearer ' + HB_CONFIG.apiToken;
+    const headers = hbAuthHeaders();
     headers['Content-Type']='application/json';
+    if(!headers.Authorization)throw new Error('HostBuddy dismiss needs a staff Google sign-in. Open the password portal to finish this.');
     const response=await fetch(HB_CONFIG.apiUrl + '/api/tasks?id=' + encodeURIComponent(id), { method: 'DELETE', headers, body:JSON.stringify({requestId:'hb_'+crypto.randomUUID()}), signal: AbortSignal.timeout(8000) });
+    if(response.status===401||response.status===403)throw new Error('This page could not update the HostBuddy queue. Open the password portal to finish Import or Dismiss.');
     if(!response.ok)throw new Error('External queue cleanup unconfirmed');
-  } catch (e) { throw new Error('External queue cleanup unconfirmed'); }
+  } catch (e) { throw new Error(e&&e.message?e.message:'External queue cleanup unconfirmed'); }
 }
 
 // ── Suggested by Claude: review list (2026-10-04) ─────────────
@@ -8270,6 +8285,14 @@ async function rpQuickDelivered(id) {
     }
   }
 
+  // Codes arrive on the task from /api/vendor. An enabled field with no code
+  // stays a placeholder instead of a value shipped in this file.
+  function vsDoorLabel(t){
+    if(t&&t.doorCode) return 'Code: '+t.doorCode;
+    if((vSheetFields||[]).includes('doorCode')) return 'Door code: ask Chip';
+    return '';
+  }
+
   function vsShowError(){
     document.getElementById('vs-loading').style.display='none';
     document.getElementById('vs-error').style.display='block';
@@ -8313,7 +8336,7 @@ async function rpQuickDelivered(id) {
         // Build property meta from settings-driven fields
         let metaParts=[];
         if(t.address)metaParts.push('<a href="https://maps.google.com/?q='+encodeURIComponent(t.address)+'" target="_blank">'+t.address+'</a>');
-        if(t.doorCode)metaParts.push('Code: '+t.doorCode);
+        const doorLabel=vsDoorLabel(t);if(doorLabel)metaParts.push(doorLabel);
         if(t.wifiName)metaParts.push('WiFi: '+t.wifiName);
         if(t.wifiPassword)metaParts.push('WiFi Pass: '+t.wifiPassword);
         if(t.checkoutTime)metaParts.push('Checkout: '+t.checkoutTime);
@@ -8349,7 +8372,7 @@ async function rpQuickDelivered(id) {
   function vsPropMetaParts(t){
     const parts=[];
     if(t.address)parts.push('<a href="https://maps.google.com/?q='+encodeURIComponent(t.address)+'" target="_blank">'+t.address+'</a>');
-    if(t.doorCode)parts.push('Code: '+t.doorCode);
+    const doorLabel=vsDoorLabel(t);if(doorLabel)parts.push(doorLabel);
     if(t.wifiName)parts.push('WiFi: '+t.wifiName);
     if(t.wifiPassword)parts.push('WiFi Pass: '+t.wifiPassword);
     if(t.checkoutTime)parts.push('Checkout: '+t.checkoutTime);
@@ -10029,7 +10052,7 @@ async function initApp(){
   await loadReplacements();
   await rpCleanupOnce();
   await dataSetup20261024();
-  loadHospInfo(); // not awaited — door codes fall back to PROPS until it lands
+  loadHospInfo(); // not awaited — until it lands, door labels say to ask Chip
   await loadSmsTemplate();
   await loadCombinedSmsTemplate();
   await loadLogo();
@@ -10045,7 +10068,8 @@ async function initApp(){
   // Cleaning reviews now load when the Cleaning Flags tab is opened (2026-10-04)
   cleanupOldPhotos(); // auto-delete photos from tasks resolved 30+ days ago
 }
-if(!window._vendorMode && !window._cleanerViewMode) initApp();
+// Role links do not boot the admin catalog. Dev sessions set window.storage first.
+if(window.storage && !window._vendorMode && !window._cleanerViewMode && !window._projectVendorMode) initApp();
 
 // ── Cleaner View (public, read-only) ─────────────────────────
 // When loaded with #cv/{token}, fetch token data, then load and display cleaning performance
@@ -13780,55 +13804,6 @@ function _invDetailHTML(){
 // Shown at the top of the Properties page, grouped by neighborhood → property.
 // KV key: se_tv = [{id, property (app prop id, '' = unassigned), account, name,
 //   location, model, guestMode, serial, linkDate, rokuId}]
-// TV_SEED is written to se_tv once, only when the key has never been saved.
-// Serials / link dates pulled from my.roku.com on 2026-10-14.
-const TV_SEED = [
-  {"id":"tv_fhc_bearadise_graceland","property":"bearadise","account":"freedomholdingco@gmail.com","name":"Bearadise - Graceland","location":"Bedroom","model":"Roku Express","guestMode":false,"serial":"X0040064S7KU","linkDate":"2024-08-22T20:15:52Z","rokuId":"d5bfc797-e632-4eed-ae83-b17600ec3803"},
-  {"id":"tv_fhc_bighouse_bed3","property":"hillside_big","account":"freedomholdingco@gmail.com","name":"Big House - Bed 3","location":"Bedroom","model":"50\" Roku Select Series 4K TV","guestMode":true,"serial":"X01200N3FCLM","linkDate":"2024-04-09T03:30:51Z","rokuId":"4a63a7f3-b182-49e1-9009-b14d0038cc92"},
-  {"id":"tv_fhc_bighouse_rec_room","property":"hillside_big","account":"freedomholdingco@gmail.com","name":"Big House - Rec Room","location":"Game Room","model":"55\" TCL Roku TV","guestMode":true,"serial":"X01200A02DG5","linkDate":"2024-04-09T03:43:04Z","rokuId":"7000c816-cb8c-459d-878c-b14d003cfaad"},
-  {"id":"tv_fhc_cottage_living","property":"hillside_cottage","account":"freedomholdingco@gmail.com","name":"Cottage -Living","location":"Living room","model":"55\" TCL Roku TV","guestMode":true,"serial":"X0120034AAVV","linkDate":"2024-10-13T17:07:39Z","rokuId":"67b34083-e3fb-4a8a-a77a-b12f0033c75f"},
-  {"id":"tv_fhc_hibernation_back_left","property":"hibernation","account":"freedomholdingco@gmail.com","name":"Hibernation - Back left bedroom upstairs","location":"Bedroom","model":"50\" TCL Roku TV","guestMode":true,"serial":"X03200H6L57V","linkDate":"2025-06-16T14:14:59Z","rokuId":"edd683db-8c09-4039-892a-b2fe00e9f81f"},
-  {"id":"tv_fhc_hillside_master","property":"hillside_big","account":"freedomholdingco@gmail.com","name":"Hillside - Master Bedroom","location":"Bedroom","model":"50\" Roku Select Series 4K TV","guestMode":true,"serial":"X01200W0H6FU","linkDate":"2025-08-05T03:37:47Z","rokuId":"2f92a8e2-3052-488f-971d-b14b005913e5"},
-  {"id":"tv_fhc_prc2","property":"prc2","account":"freedomholdingco@gmail.com","name":"PRC - 2","location":"Bluebird Bungalow","model":"Streaming Stick 4K","guestMode":true,"serial":"X0250037E268","linkDate":"2025-07-20T23:16:52Z","rokuId":"92ae63c0-461c-4f7c-97dd-b320017ef584"},
-  {"id":"tv_fhc_prc3","property":"prc3","account":"freedomholdingco@gmail.com","name":"PRC - 3","location":"Rustic Rose","model":"50\" Hisense Roku TV","guestMode":true,"serial":"X01900DSC9KL","linkDate":"2025-07-20T22:40:23Z","rokuId":"058b4d10-5f78-4631-9709-b17f015f3e9d"},
-  {"id":"tv_fhc_prc5","property":"prc5","account":"freedomholdingco@gmail.com","name":"PRC - 5","location":"Pink Paradise","model":"Streaming Stick 4K","guestMode":true,"serial":"X02500PTL8EX","linkDate":"2025-07-21T15:16:00Z","rokuId":"ba6fa68e-c1b6-417e-9601-b32100fb1bcb"},
-  {"id":"tv_fhc_wizards_movie_room","property":"wizards","account":"freedomholdingco@gmail.com","name":"Wizards - Movie Room","location":"Media room","model":"75\" TCL Roku TV","guestMode":true,"serial":"X01200DFGVY7","linkDate":"2024-11-04T13:11:06Z","rokuId":"f98a6276-0c43-4424-add2-afe40118aeb3"},
-  {"id":"tv_h734_bears_den","property":"bearadise","account":"734heiden@chipburns.com","name":"Bear's Den","location":"Bear's Den","model":"Roku Premiere","guestMode":false,"serial":"YH00GM309008","linkDate":"2021-01-13T02:27:58Z","rokuId":"0857c568-feb7-4a13-b982-acaf00283458"},
-  {"id":"tv_h734_chalet_tv_test","property":"bearadise","account":"734heiden@chipburns.com","name":"The Chalet TV (Test)","location":"The Chalet TV","model":"43\" TCL Roku TV","guestMode":false,"serial":"YN00C6714766","linkDate":"2021-01-13T18:35:19Z","rokuId":"d2ca39fb-ca54-43e8-bd9b-a9c1006096ff"},
-  {"id":"tv_h734_colossal","property":"bearadise","account":"734heiden@chipburns.com","name":"Colossal","location":"Colossal","model":"Roku Premiere","guestMode":false,"serial":"YH0059715182","linkDate":"2021-01-13T04:13:47Z","rokuId":"40f9be79-cff5-49b2-a67b-acaf00457660"},
-  {"id":"tv_h734_daniel_boone","property":"bearadise","account":"734heiden@chipburns.com","name":"Daniel Boone","location":"Daniel Boone","model":"43\" Hisense Roku TV","guestMode":false,"serial":"YK00UL011549","linkDate":"2021-01-13T17:23:51Z","rokuId":"384fbad2-15f1-461c-bb0a-ac64012941ea"},
-  {"id":"tv_h734_mammoth","property":"bearadise","account":"734heiden@chipburns.com","name":"Mammoth","location":"Mammoth","model":"Roku Premiere","guestMode":true,"serial":"YH00GA618285","linkDate":"2021-01-13T03:53:23Z","rokuId":"1679500c-d3c2-469e-9583-acaf003fea1c"},
-  {"id":"tv_h734_opry","property":"bearadise","account":"734heiden@chipburns.com","name":"Opry","location":"Opry","model":"Roku Premiere","guestMode":false,"serial":"YH0064612633","linkDate":"2021-01-13T04:53:59Z","rokuId":"766dfc06-2601-4adc-a0b2-ac190163557b"},
-  {"id":"tv_h734_the_alpine","property":"bearadise","account":"734heiden@chipburns.com","name":"The Alpine","location":"The Alpine","model":"Roku Premiere","guestMode":true,"serial":"YH00GG551570","linkDate":"2021-01-13T04:38:54Z","rokuId":"18b6a563-aa40-4fde-903e-acaf004c57c7"},
-  {"id":"tv_h734_the_cave_theater","property":"bearadise","account":"734heiden@chipburns.com","name":"The Cave (Theater)","location":"The Cave (Theater)","model":"Roku Premiere","guestMode":false,"serial":"YH006K641001","linkDate":"2021-01-13T16:12:59Z","rokuId":"dbace69e-a4b7-4b57-af94-acaf010af630"},
-  {"id":"tv_h734_the_chalet","property":"bearadise","account":"734heiden@chipburns.com","name":"The Chalet","location":"The Chalet","model":"Roku Premiere","guestMode":false,"serial":"YH00GL278111","linkDate":"2021-01-13T03:33:22Z","rokuId":"f1cccb0e-a1f9-4c8d-a16c-acaf003a6727"},
-  {"id":"tv_h734_wolfs_lair","property":"bearadise","account":"734heiden@chipburns.com","name":"Wolf's Lair","location":"Wolf's Lair","model":"Roku Premiere","guestMode":false,"serial":"YH00H3175563","linkDate":"2021-01-13T02:46:59Z","rokuId":"010eed05-4fbd-415d-bcac-acaf002d9584"},
-  {"id":"tv_prop_bearadise_game_room","property":"bearadise","account":"properties@chipburns.com","name":"Bearadise game room","location":"Living room","model":"Roku Premiere","guestMode":false,"serial":"YH005C478299","linkDate":"2024-04-04T17:24:29Z","rokuId":"e24f5539-571f-413c-aef9-acaf0123934b"},
-  {"id":"tv_prop_bighouse_bed2","property":"hillside_big","account":"properties@chipburns.com","name":"Big House - Bed 2","location":"Bedroom","model":"43\" TCL Roku TV","guestMode":true,"serial":"X01200TFMJ1P","linkDate":"2024-04-09T03:25:02Z","rokuId":"e76c71b1-c88d-4433-8d31-b14d00379904"},
-  {"id":"tv_prop_bighouse_bed5","property":"hillside_big","account":"properties@chipburns.com","name":"Big House - Bed 5","location":"Bedroom","model":"43\" TCL Roku TV","guestMode":true,"serial":"X01200LRT5XD","linkDate":"2024-04-09T03:23:57Z","rokuId":"1daaf00d-29a1-4c91-8494-b14d00378f48"},
-  {"id":"tv_prop_cottage_bed1","property":"hillside_cottage","account":"properties@chipburns.com","name":"Cottage - Bed 1","location":"Bedroom","model":"50\" Roku Select Series 4K TV","guestMode":true,"serial":"X01200JHY082","linkDate":"2024-04-09T03:10:27Z","rokuId":"7871ebae-af14-4e03-a601-b14d00341b78"},
-  {"id":"tv_prop_cottage_bed3","property":"hillside_cottage","account":"properties@chipburns.com","name":"Cottage - Bed 3","location":"Bedroom","model":"43\" TCL Roku TV","guestMode":true,"serial":"X01200NDHUSR","linkDate":"2024-04-09T03:04:43Z","rokuId":"4320d0e4-74ee-401b-9aa9-b14d00327d05"},
-  {"id":"tv_prop_forge_in_the_forest","property":"prc1","account":"properties@chipburns.com","name":"Forge In the Forest","location":"Living room","model":"Streaming Stick 4K","guestMode":true,"serial":"X02500KG08NH","linkDate":"2026-07-31T23:32:09Z","rokuId":"48f6a00d-2a87-4d85-ae07-b3200188b435"},
-  {"id":"tv_prop_hero_hideout_downstairs","property":"hero","account":"properties@chipburns.com","name":"Hero Hideout - Downstairs Bed","location":"Bedroom","model":"50\" Hisense Roku TV","guestMode":false,"serial":"X01200W70VKL","linkDate":"2026-06-02T18:35:19Z","rokuId":"41493264-ba40-41b1-9ba0-b45d012f5830"},
-  {"id":"tv_prop_hero_iron_man","property":"hero","account":"properties@chipburns.com","name":"55 inch Roku Hero - Iron Man","location":"Bedroom","model":"55\" TCL Roku TV","guestMode":false,"serial":"X01200J63GD9","linkDate":"2023-12-01T17:34:47Z","rokuId":"c15dbdf0-c1d5-4936-b658-b0cb012153a7"},
-  {"id":"tv_prop_hero_living_room","property":"hero","account":"properties@chipburns.com","name":"Hero - Living Room","location":"Living room","model":"65\" TCL Roku TV","guestMode":false,"serial":"X01200TWP3FY","linkDate":"2024-10-22T20:22:14Z","rokuId":"84e3b532-ecd4-4d02-b5a9-af3c01443219"},
-  {"id":"tv_prop_hibernation_living_room","property":"hibernation","account":"properties@chipburns.com","name":"Hibernation- Living Room","location":"Living room","model":"65\" TCL Roku TV","guestMode":true,"serial":"X01200WAPU3X","linkDate":"2023-10-24T15:39:31Z","rokuId":"26af2d2b-719d-46c6-91a6-b095000c9ae7"},
-  {"id":"tv_prop_hillside_haven_living","property":"hillside_big","account":"properties@chipburns.com","name":"Hillside Haven - Living","location":"Living room","model":"65\" TCL Roku TV","guestMode":true,"serial":"X01200HLM273","linkDate":"2024-04-07T01:05:55Z","rokuId":"a706e1c7-2a35-4f94-91c6-b14b0010f21d"},
-  {"id":"tv_prop_hillside_outdoor_tv","property":"hillside_big","account":"properties@chipburns.com","name":"Hillside - Outdoor TV","location":"Outdoor TV","model":"75\" Hisense Roku TV","guestMode":true,"serial":"X03500M6CY0N","linkDate":"2026-10-14T13:40:07Z","rokuId":"ddb8bb99-1f8e-49aa-9500-b4e300dfb6fa"},
-  {"id":"tv_prop_prc6","property":"prc6","account":"properties@chipburns.com","name":"PRC - 6","location":"Living room","model":"Streaming Stick 4K","guestMode":true,"serial":"X025009PT0CX","linkDate":"2025-07-20T20:39:05Z","rokuId":"1a45ad36-26e4-4bb5-8af2-b32001538ca6"},
-  {"id":"tv_prop_rosy_upstairs_bedroom","property":"umc50","account":"properties@chipburns.com","name":"Rosy Ridge - Upstairs Bedroom","location":"Bedroom","model":"Roku Streaming Stick","guestMode":false,"serial":"X0260093GN54","linkDate":"2026-09-08T17:54:19Z","rokuId":"8ca209e3-d754-426b-a88d-b4bf01254426"},
-  {"id":"tv_prop_wizards_living_room","property":"wizards","account":"properties@chipburns.com","name":"Wizards - Living Room","location":"Backyard","model":"65\" TCL Roku TV","guestMode":true,"serial":"X01200L6KD5P","linkDate":"2023-06-03T20:10:21Z","rokuId":"6100e9ec-691a-486b-af50-b016014c2cc8"},
-  {"id":"tv_umc_10_living_room","property":"umc10","account":"umccabins@gmail.com","name":"10 - Whispering - Living Room","location":"Living room","model":"Roku Streaming Stick 4K","guestMode":true,"serial":"X02500A1PSR6","linkDate":"2025-02-15T15:03:03Z","rokuId":"7b939588-dd9e-4276-a3aa-b28500f75e7a"},
-  {"id":"tv_umc_20_bedroom","property":"umc20","account":"umccabins@gmail.com","name":"20 - Honey - Bedroom","location":"20 - Honey - Bedroom","model":"32\" TCL Roku TV","guestMode":false,"serial":"YK00TY826939","linkDate":"2025-02-15T14:29:36Z","rokuId":"0b44d189-c012-48e4-88a4-aad001177d2f"},
-  {"id":"tv_umc_20_living_room","property":"umc20","account":"umccabins@gmail.com","name":"20 - Honey - Living Room","location":"20 - Honey - Living Room","model":"50\" TCL Roku TV","guestMode":true,"serial":"X01200TKT98M","linkDate":"2025-02-15T14:13:55Z","rokuId":"2624783c-52d9-4cda-aee2-b28500e9f11f"},
-  {"id":"tv_umc_30_living_room","property":"umc30","account":"umccabins@gmail.com","name":"Rebel - Living Room","location":"Living room","model":"55\" TCL Roku TV","guestMode":true,"serial":"X03200KSYM0N","linkDate":"2025-05-31T23:57:47Z","rokuId":"1406aecb-69fa-4ebc-87ae-b2850028d3d7"},
-  {"id":"tv_umc_30_master_bedroom","property":"umc30","account":"umccabins@gmail.com","name":"30 - Rebel - Master Bedroom","location":"30 - Rebel - Master Bedroom","model":"55\" TCL Roku TV","guestMode":true,"serial":"X03200NADCC1","linkDate":"2025-02-14T05:23:15Z","rokuId":"50dabf4c-d147-431b-8f65-b28400577f98"},
-  {"id":"tv_umc_40_living_room","property":"umc40","account":"umccabins@gmail.com","name":"40 - Lookout - Living Room","location":"Living room","model":"Roku Streaming Stick 4K","guestMode":true,"serial":"X02500JCC300","linkDate":"2025-02-16T16:21:57Z","rokuId":"bf607f57-327e-4031-958d-b286010ce00a"},
-  {"id":"tv_umc_50_living_room","property":"umc50","account":"umccabins@gmail.com","name":"50 - Rosy - Living Room","location":"Living room","model":"55\" TCL Roku TV","guestMode":true,"serial":"X03200982UT7","linkDate":"2025-02-15T01:29:15Z","rokuId":"3929a7da-5cff-4783-970e-b285001819cc"},
-  {"id":"tv_umc_50_upstairs_bedroom","property":"umc50","account":"umccabins@gmail.com","name":"50 - Rosy - Upstairs Bedroom","location":"Bedroom","model":"Roku Streaming Stick 4K","guestMode":true,"serial":"X025003K0M4H","linkDate":"2025-02-15T00:45:35Z","rokuId":"7fa1e9b3-97c1-44c0-b980-b285000bc2f4"},
-  {"id":"tv_umc_60_capt_america","property":"umc60","account":"umccabins@gmail.com","name":"60 - Hero Hang - Capt America","location":"60 - Hero Hang - Capt America","model":"55\" TCL Roku TV","guestMode":true,"serial":"X03200J5HSNK","linkDate":"2025-02-14T18:25:43Z","rokuId":"c15f0191-5593-4c48-9c96-b284012e8964"},
-  {"id":"tv_umc_60_living_room","property":"umc60","account":"umccabins@gmail.com","name":"60 - Hero Hang - Living Room","location":"Living room","model":"50\" TCL Roku TV","guestMode":true,"serial":"X01200A18HGD","linkDate":"2025-02-14T19:33:18Z","rokuId":"fdec53fc-9e91-4743-9083-b2840141b86b"}
-];
 let TVS = null;
 let tvLoaded = false;
 let tvLoading = false;
@@ -13848,10 +13823,9 @@ async function tvLoadIfNeeded() {
       if (!Array.isArray(TVS)) TVS = [];
       tvLoaded = true;
     } else {
-      // Key has never been written — seed it once
-      TVS = TV_SEED.map((t) => Object.assign({}, t));
+      // Nothing saved yet. Do not write an inventory from this page.
+      TVS = [];
       tvLoaded = true;
-      await tvSave();
     }
   } catch (e) {
     console.error('[tv] load failed', e);

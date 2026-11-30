@@ -2,7 +2,6 @@
 (function(){
   const GOOGLE_CLIENT_ID='998506456904-tlionif2dmsafl74qk0sinb4rvljdddm.apps.googleusercontent.com';
   const API_BASE='https://storybook-webhook.vercel.app';
-  const ALLOWED=['properties@chipburns.com','cb@chipburns.com','john@chipburns.com'];
 
   // ── Vendor Day Sheet mode ──
   // URL: #v/{token} — skip auth, show vendor view only
@@ -87,14 +86,22 @@
     };
   }
 
-  // Renewal keeps the open editor intact. A fresh Google token must still pass
-  // the existing server's signature, audience, expiry and administrator checks.
+  // The server allowlist decides who is an administrator. This file does not
+  // publish those email addresses. A fresh Google token must still pass the
+  // server's signature, audience, expiry and administrator checks.
   let signingIn=false, googleReady=false, sessionEmail='';
   const readPayload=token=>JSON.parse(decodeURIComponent(Array.from(atob(token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')),c=>'%'+c.charCodeAt(0).toString(16).padStart(2,'0')).join('')));
+  function freshEmail(token){
+    try{
+      const payload=readPayload(token);
+      const email=String(payload.email||'').toLowerCase();
+      if(!email.includes('@')||!Number.isFinite(payload.exp)||payload.exp*1000<=Date.now())return '';
+      return email;
+    }catch(e){return '';}
+  }
   function readSessionToken(){
     try{const token=localStorage.getItem('se_auth_token');if(!token||!sessionEmail)return null;
-      const payload=readPayload(token);
-      if(String(payload.email||'').toLowerCase()!==sessionEmail||!Number.isFinite(payload.exp)||payload.exp*1000<=Date.now())return null;
+      if(freshEmail(token)!==sessionEmail)return null;
       return token;
     }catch(e){return null;}
   }
@@ -120,8 +127,8 @@
     try{
       const token=response&&response.credential;
       if(typeof token!=='string')throw new Error('Sign-in did not return a credential. Please try again.');
-      const payload=readPayload(token), email=String(payload.email||'').toLowerCase();
-      if(!ALLOWED.includes(email)||!Number.isFinite(payload.exp)||payload.exp*1000<=Date.now())
+      const email=freshEmail(token);
+      if(!email)
         throw new Error('Use an authorized account with a fresh Google sign-in.');
       if(wasAuthed&&sessionEmail&&email!==sessionEmail)
         throw new Error('Sign in with the same account to preserve this open session. Use a separate browser profile or private session to switch accounts.');
@@ -145,14 +152,12 @@
   // the stored credential is currently valid, so renewal is available in place.
   const existing=localStorage.getItem('se_auth_token');
   if(existing){
-    try{
-      const payload=readPayload(existing),email=String(payload.email||'').toLowerCase();
-      if(Number.isFinite(payload.exp)&&payload.exp*1000>Date.now()&&ALLOWED.includes(email)){
-        sessionEmail=email;window.storage=makeStorage(existing);
-        document.getElementById('login-screen').style.display='none';
-        document.getElementById('app').classList.add('authed');
-      }else localStorage.removeItem('se_auth_token');
-    }catch(e){localStorage.removeItem('se_auth_token');}
+    const email=freshEmail(existing);
+    if(email){
+      sessionEmail=email;window.storage=makeStorage(existing);
+      document.getElementById('login-screen').style.display='none';
+      document.getElementById('app').classList.add('authed');
+    }else localStorage.removeItem('se_auth_token');
   }
   function tryInitGoogle(){
     if(typeof google==='undefined'||!google.accounts){setTimeout(tryInitGoogle,100);return;}
