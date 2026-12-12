@@ -1038,6 +1038,16 @@ async function loadHospInfo(){
 const getNbCls=id=>{if(_nbById[id])return _nbById[id].cls;const n=_nbMap[id];return n?n.cls:'other';};
 const DONE_STATUSES=['complete','resolved_by_guest'];
 const isDone=t=>DONE_STATUSES.includes(t.status);
+function stampPortalStatus(t,nextStatus){
+  const done=nextStatus==='complete'||nextStatus==='resolved_by_guest';
+  const was=isDone(t);
+  if(done&&!was){
+    t.completedAt=new Date().toISOString();
+    if(!t.completedBy)t.completedBy=getCurrentUserName();
+  }else if(!done&&was){
+    delete t.completedAt;delete t.completedBy;delete t.completedByActor;
+  }
+}
 const fmtDate=ds=>{if(!ds)return'';const d=new Date(ds+'T12:00:00');return d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});};
 const fmtReported=iso=>{if(!iso)return'';const d=new Date(iso);const now=new Date();const diff=now-d;const days=Math.floor(diff/864e5);const hrs=Math.floor(diff/36e5);const mins=Math.floor(diff/6e4);const ago=days>0?days===1?'1 day ago':`${days} days ago`:hrs>0?hrs===1?'1 hr ago':`${hrs} hrs ago`:mins>1?`${mins} min ago`:'Just now';return`${d.toLocaleDateString('en-US',{month:'short',day:'numeric'})} (${ago})`;};
 
@@ -1677,7 +1687,7 @@ async function bulkToggleUrgent(){
 async function _atomicImpl_bulkMarkComplete(){
   const sel=_getSelectedTasks();if(!sel.length){showToast('No tasks selected');return;}
   if(!confirm('Mark '+sel.length+' task(s) as complete?'))return;
-  sel.forEach(t=>{t.status='complete';logTaskChange('bulk_complete',t);});
+  sel.forEach(t=>{stampPortalStatus(t,'complete');t.status='complete';logTaskChange('bulk_complete',t);});
   _selectedTasks.clear();
   if(!(await saveTasks()))return;renderAll();updateBulkBar();
   await advanceRecurringForTasks(sel);
@@ -3655,7 +3665,7 @@ function showVendorPhotos(t){
   const vp=t.vendorPhotos||[];
   if(!vp.length){el.innerHTML='';return;}
   el.innerHTML='<div class="stitle" style="margin-top:10px">Vendor Photos ('+vp.length+')</div><div class="vp-grid">'+
-    vp.map(p=>`<div><img src="${p.url}" onclick="window.open('${p.url}','_blank')" title="Click to view full size"><div class="vp-meta">${p.uploadedBy||'Vendor'} — ${new Date(p.uploadedAt).toLocaleDateString()}</div></div>`).join('')+
+    vp.map(p=>`<div><img src="${p.url}" onclick="window.open('${p.url}','_blank')" title="Click to view full size"><div class="vp-meta">${p.uploadedBy||'Vendor'} — ${new Date(p.uploadedAt).toLocaleDateString()}${p.afterComplete?' · Added after completion':''}</div></div>`).join('')+
     '</div>';
 }
 /* Drag-and-drop + paste support for photo upload */
@@ -4769,8 +4779,9 @@ function renderNotes(t){
     const isAdmin=n.type!=='vendor';
     const name=isAdmin?(n.by||getCurrentUserName()):'Vendor';
     const time=new Date(n.time).toLocaleString();
+    const late=n.afterComplete?' · Added after completion':'';
     const actions=isAdmin?`<span class="note-actions"><button class="note-action-btn" onclick="event.stopPropagation();editNoteInline(${i})" title="Edit">Edit</button><button class="note-action-btn del" onclick="event.stopPropagation();deleteNoteInline(${i})" title="Delete">Delete</button></span>`:'';
-    return`<div class="note ${n.type}" id="detail-note-${i}" style="position:relative"><div class="note-meta" style="display:flex;align-items:center;gap:6px"><span>${escHtml(name)} — ${time}</span>${actions}</div><div class="note-text" id="nt-${i}">${escHtml(n.text)}</div><div class="note-edit-area" id="ne-${i}" style="display:none"><textarea id="nei-${i}">${escHtml(n.text)}</textarea><div class="note-edit-btns"><button class="btn btn-g" onclick="saveNoteEdit(${i})">Save</button><button class="btn" onclick="cancelNoteEdit(${i})">Cancel</button></div></div></div>`;
+    return`<div class="note ${n.type}" id="detail-note-${i}" style="position:relative"><div class="note-meta" style="display:flex;align-items:center;gap:6px"><span>${escHtml(name)} — ${time}${late}</span>${actions}</div><div class="note-text" id="nt-${i}">${escHtml(n.text)}</div><div class="note-edit-area" id="ne-${i}" style="display:none"><textarea id="nei-${i}">${escHtml(n.text)}</textarea><div class="note-edit-btns"><button class="btn btn-g" onclick="saveNoteEdit(${i})">Save</button><button class="btn" onclick="cancelNoteEdit(${i})">Cancel</button></div></div></div>`;
   }).join('');
 }
 function editNoteInline(i){document.getElementById('nt-'+i).style.display='none';document.getElementById('ne-'+i).style.display='';const ta=document.getElementById('nei-'+i);ta.focus();ta.style.height='auto';ta.style.height=ta.scrollHeight+'px';}
@@ -4792,6 +4803,7 @@ async function addNote(type){
 }
 async function updateField(f,v){
   const t=tasks.find(x=>x.id===detailId);if(!t)return;
+  if(f==='status')stampPortalStatus(t,v);
   t[f]=v;
   // Auto-advance status: setting a date on an open task → scheduled
   if(f==='date'&&v&&t.status==='open'){t.status='scheduled';document.getElementById('d-status').value='scheduled';}
@@ -5024,6 +5036,7 @@ async function _atomicImpl_markComplete(){
     const ok=await fsPromptRecount(t);
     if(!ok)return; // cancelled — stay open
   }
+  stampPortalStatus(t,'complete');
   t.status='complete';document.getElementById('d-status').value='complete';
   document.getElementById('complete-btn').style.display='none';
   logTaskChange('completed',t);if(!(await saveTasks()))return;closeModal('detail-modal');renderAll();showToast('Task marked complete.');
@@ -5043,6 +5056,7 @@ async function _atomicImpl_vdQuickComplete(id,e){
     const ok=await fsPromptRecount(t);
     if(!ok)return;
   }
+  stampPortalStatus(t,'complete');
   t.status='complete';logTaskChange('completed',t);
   if(!(await saveTasks()))return;renderAll();showToast('Task marked complete.');
   if(typeof fsOnTaskComplete==='function')await fsOnTaskComplete(t);
@@ -5217,6 +5231,7 @@ function downloadInvoiceHtml(invNum){
 }
 async function markResolvedByGuest(){
   const t=tasks.find(x=>x.id===detailId);if(!t)return;
+  stampPortalStatus(t,'resolved_by_guest');
   t.status='resolved_by_guest';
   t.notes=t.notes||[];t.notes.push({text:'Marked as resolved by guest.',type:'admin',time:new Date().toISOString()});
   if(!(await saveTasks()))return;closeModal('detail-modal');renderAll();showToast('Task marked as resolved by guest.');
@@ -5807,7 +5822,7 @@ function vendorWorkHistory(v){
   const open=mine.filter(t=>!isDone(t)).sort((a,b)=>(jobDate(a)||'9999').localeCompare(jobDate(b)||'9999'));
   const dates=done.map(jobDate).filter(Boolean).sort();
   const tally=(arr,f)=>{const m={};arr.forEach(t=>{const k=f(t)||'';m[k]=(m[k]||0)+1;});return Object.entries(m).sort((a,b)=>b[1]-a[1]);};
-  const completionNote=t=>(t.notes||[]).filter(n=>n&&n.type==='vendor'&&n.text&&!/^Marked as done by vendor\.?$/i.test(String(n.text).trim())).map(n=>n.text).join(' / ');
+  const completionNote=t=>(t.notes||[]).filter(n=>n&&n.type==='vendor'&&n.text&&!/^Marked as done by vendor\.?$/i.test(String(n.text).trim())).map(n=>n.text+(n.afterComplete?' (added after completion)':'')).join(' / ');
   return {done,repairs,routine,open,first:dates[0]||'',last:dates[dates.length-1]||'',
     byCat:tally(done,t=>t.category),byProp:tally(done,t=>t.property),jobDate,completionNote};
 }
@@ -8186,6 +8201,7 @@ async function rpQuickPurchased(id) {
 async function rpQuickDelivered(id) {
   const t = tasks.find(x => x.id === id); if (!t) return;
   t.purchaseStatus = 'delivered';
+  stampPortalStatus(t,'complete');
   t.status = 'complete';logTaskChange('completed',t);
   if(!(await saveTasks()))return; renderReplacements(); renderAll();
   showToast('Delivered \u2014 task complete.');
@@ -8197,6 +8213,7 @@ async function rpQuickDelivered(id) {
   const VAPI=PROXY_BASE+'/api/vendor';
   const token=window._vendorToken;
   let vTasks=[];
+  let vRecent=[];
   let vVendor='';
   let vDate='';
   let vPayMethods=['venmo','cashapp']; // vendor's allowed payment methods
@@ -8236,6 +8253,7 @@ async function rpQuickDelivered(id) {
       if(!r.ok){vsShowError();return;}
       const data=await r.json();
       vTasks=data.tasks||[];
+      vRecent=data.recentlyCompleted||[];
       vVendor=data.vendor||'';
       vDate=data.date||'';
       vGuestAlerts=data.guestAlerts||{};
@@ -8260,7 +8278,7 @@ async function rpQuickDelivered(id) {
       // Render embedded projects (agenda mode only)
       if(vIsAgenda&&vProjects.length) vsRenderProjects();
       // Auto-expand the first task after a short delay to teach vendors that cards are tappable
-      if(vTasks.length){
+      if(vTasks.length||vRecent.length){
         setTimeout(()=>{
           const first=document.querySelector('.vs-card');
           if(first)first.classList.add('vs-expanded');
@@ -8298,9 +8316,46 @@ async function rpQuickDelivered(id) {
     document.getElementById('vs-error').style.display='block';
   }
 
+  function vsFind(id){
+    return (vTasks||[]).find(x=>x.id===id)||(vRecent||[]).find(x=>x.id===id)||(vNeedsSched||[]).find(x=>x.id===id);
+  }
+  function vsPaint(){
+    if(vIsAgenda){vsRenderAgenda();if(vProjects&&vProjects.length)vsRenderProjects();}
+    else vsRender();
+  }
+  async function vsReadError(r,fallback){
+    try{const data=await r.json();if(data&&typeof data.error==='string'&&data.error)return data.error;}catch(e){}
+    return fallback;
+  }
+  function vsRenderRecentHtml(){
+    if(!vRecent||!vRecent.length)return'';
+    let html=`<div style="margin-top:22px;margin-bottom:6px;padding:8px 12px;background:#3d4f3a;color:#fff;border-radius:8px;font-family:'Cormorant Garamond',serif;font-size:1.1rem;font-weight:600">Recently completed <span style="font-size:.78rem;opacity:.85;font-family:'DM Sans',sans-serif;font-weight:400">(${vRecent.length})</span></div>`;
+    html+=`<div style="font-size:.78rem;color:var(--text2);margin:0 4px 10px">You can add photos and notes for 7 days after completion. The date and status stay as they are.</div>`;
+    let lastNb='',lastProp='';
+    vRecent.forEach(t=>{
+      const nb=t.neighborhood||'Other';
+      const nbCls=t.neighborhoodCls||'';
+      if(nb!==lastNb){
+        html+=`<div class="vs-nb-header" style="color:var(--${nbCls||'green'})">${nb}</div>`;
+        lastNb=nb;lastProp='';
+      }
+      if(t.propertyName!==lastProp){
+        const shortName=(t.propertyName||'').replace(/^(PRC|UMC)\s*-\s*\d+\s*-\s*/,'');
+        html+=`<div class="vs-prop-header" style="border-left-color:var(--${nbCls||'green'})"><div class="vs-prop-name">${shortName}</div></div>`;
+        lastProp=t.propertyName;
+      }
+      html+=vsCard(t);
+    });
+    return html;
+  }
+
   function vsRender(){
     const wrap=document.getElementById('vs-tasks');
-    if(!vTasks.length){wrap.innerHTML='<div style="text-align:center;padding:30px;color:var(--text2)">No tasks assigned for today.</div>';return;}
+    if(!vTasks.length){
+      const recentHtml=vsRenderRecentHtml();
+      wrap.innerHTML=recentHtml||'<div style="text-align:center;padding:30px;color:var(--text2)">No tasks assigned for today.</div>';
+      return;
+    }
     // Group by neighborhood, then property (tasks come pre-sorted from API)
     let html='';
     let lastNb='';
@@ -8359,6 +8414,7 @@ async function rpQuickDelivered(id) {
       html+=vsCard(t);
     });
     if(propGroupOpen){html+=vsReportBtn(lastPropId,lastPropShort);html+='</div>';}
+    html+=vsRenderRecentHtml();
     wrap.innerHTML=html;
   }
 
@@ -8757,7 +8813,7 @@ async function rpQuickDelivered(id) {
   function vsRenderAgenda(){
     const wrap=document.getElementById('vs-tasks');
     // If nothing to show (no dated tasks AND nothing needs scheduling), empty state.
-    if(!vTasks.length&&(!vNeedsSched||!vNeedsSched.length)){
+    if(!vTasks.length&&(!vNeedsSched||!vNeedsSched.length)&&!vRecent.length){
       wrap.innerHTML='<div style="text-align:center;padding:30px;color:var(--text2)">No upcoming tasks scheduled.</div>';
       return;
     }
@@ -8805,6 +8861,7 @@ async function rpQuickDelivered(id) {
     });
     // Bottom: Needs-Your-Schedule bucket — vendor handles these last after seeing
     // their actual dated workload and the purchase list at the top.
+    html+=vsRenderRecentHtml();
     html+=vsRenderNeedsSchedHtml();
     wrap.innerHTML=html;
   }
@@ -9109,24 +9166,28 @@ async function rpQuickDelivered(id) {
   }
 
   function vsCard(t){
-    const done=!!t.vendorDone;
+    const locked=!!t.recentlyCompleted;
+    const done=!!t.vendorDone&&!locked;
     const nbCls=t.neighborhoodCls||'';
     const photos=[];
     const refPhotos=Array.isArray(t.photos)&&t.photos.length?t.photos:t.photoUrl?[t.photoUrl]:[];
     refPhotos.forEach((u,i)=>photos.push({url:u,label:refPhotos.length>1?'Reference photo '+(i+1):'Reference photo'}));
-    (t.vendorPhotos||[]).forEach(p=>photos.push({url:p.url,label:'Uploaded — '+new Date(p.uploadedAt).toLocaleDateString()}));
+    (t.vendorPhotos||[]).forEach(p=>photos.push({url:p.url,label:(p.afterComplete?'Added after completion — ':'Uploaded — ')+new Date(p.uploadedAt).toLocaleDateString()}));
     // Filter notes: skip "Combined with" and "Imported from Hostbuddy AI"
     const filteredNotes=(t.notes||[]).filter(n=>!/^Combined with existing task/i.test(n.text)&&!/Imported from Hostbuddy AI/i.test(n.text));
     const notes=filteredNotes.map(n=>{
       const who=n.type==='vendor'?'You':(n.by||'Storybook Escapes');
-      return`<div class="vs-note"><div class="vs-note-meta">${who} — ${new Date(n.time).toLocaleString()}</div><div>${n.text.replace(/</g,'&lt;')}</div></div>`;
+      const late=n.afterComplete?' · Added after completion':'';
+      return`<div class="vs-note"><div class="vs-note-meta">${who} — ${new Date(n.time).toLocaleString()}${late}</div><div>${n.text.replace(/</g,'&lt;')}</div></div>`;
     }).join('');
     // Undated tasks can't be marked complete — vendor must pick a date first.
     // The circle-check is hidden; a "Needs a date" chip takes its slot.
-    const canComplete=!!t.date;
+    const canComplete=!!t.date&&!locked;
     return`<div class="vs-card ${done?'vs-done':''}" id="vsc-${t.id}" style="border-left:3px solid var(--${nbCls||'green'})">
       <div class="vs-card-banner" onclick="window._vsToggle('${t.id}')">
-        ${canComplete
+        ${locked
+          ?`<div class="vs-card-check vs-card-check-locked" title="Completed">&#x2713;</div>`
+          :canComplete
           ?`<div class="vs-card-check" onclick="event.stopPropagation();window._vsCircleCheck('${t.id}',${!!done})">${done?'&#x2713;':''}</div>`
           :`<div class="vs-card-check vs-card-check-locked" title="Pick a date first">&#x1F4C5;</div>`}
         <div class="vs-card-info">
@@ -9134,7 +9195,8 @@ async function rpQuickDelivered(id) {
           <div class="vs-card-badges">
             ${t.urgent?'<span class="vs-urgent">Urgent</span>':''}
             ${t.purchaseNote?'<span class="vs-purchase-tag">Purchase needed</span>':''}
-            ${!canComplete?'<span class="vs-needs-date-tag">Needs a date</span>':''}
+            ${!canComplete&&!locked?'<span class="vs-needs-date-tag">Needs a date</span>':''}
+            ${locked?'<span style="font-size:.7rem;color:var(--green);font-weight:600">Completed</span>':''}
             ${done?'<span style="font-size:.7rem;color:var(--green);font-weight:500">Submitted &#x2713;</span>':''}
           </div>
         </div>
@@ -9155,7 +9217,7 @@ async function rpQuickDelivered(id) {
           <div class="vs-fb-upload-btn" onclick="document.getElementById('vri-${t.id}').click()">&#x1F9FE; Receipt<input type="file" id="vri-${t.id}" accept="image/*" style="display:none" onchange="window._vsUploadPhotos('${t.id}',this.files)"></div>
         </div>
         <div id="vps-${t.id}" style="font-size:.72rem;color:var(--text3);margin:4px 0"></div>
-        ${(vIsAgenda&&!done)?`<div class="vs-change-date-row"><button class="${t.date?'vs-change-date-btn':'vs-pick-date-btn-lg'}" onclick="window._vsPickDate('${t.id}')"><svg viewBox="0 0 24 24" width="${t.date?12:14}" height="${t.date?12:14}" fill="currentColor"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z"/></svg> ${t.date?'Change date':'Pick a date'}</button></div>`:''}
+        ${(vIsAgenda&&!done&&!locked)?`<div class="vs-change-date-row"><button class="${t.date?'vs-change-date-btn':'vs-pick-date-btn-lg'}" onclick="window._vsPickDate('${t.id}')"><svg viewBox="0 0 24 24" width="${t.date?12:14}" height="${t.date?12:14}" fill="currentColor"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z"/></svg> ${t.date?'Change date':'Pick a date'}</button></div>`:''}
         <div class="vs-notes">${notes}
           <div class="vs-note-input">
             <textarea id="vsn-${t.id}" placeholder="Leave a note..." rows="1"></textarea>
@@ -9317,7 +9379,7 @@ async function rpQuickDelivered(id) {
   let _vsFbFiles=[];let _vsFbReceiptFiles=[];
 
   window._vsMarkDone=function(id){
-    const t=vTasks.find(x=>x.id===id);if(!t)return;
+    const t=vsFind(id);if(!t||t.recentlyCompleted)return;
     _vsFbFiles=[];_vsFbReceiptFiles=[];
     const isHvac=(t.category||'').toLowerCase()==='hvac';
     const isFilter=!!(t.filter_context&&Array.isArray(t.filter_context.sizes)&&t.filter_context.sizes.length);
@@ -9516,9 +9578,11 @@ async function rpQuickDelivered(id) {
 
   window._vsUndoDone=async function(id){
     try{
+      const existing=vsFind(id);
+      if(existing&&existing.recentlyCompleted){alert('This task is already complete, so the date and status can\'t be changed.');return;}
       const r=await fetch(VAPI,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,action:'undoDone',taskId:id})});
-      if(!r.ok){alert('Failed. Please try again.');return;}
-      const t=vTasks.find(x=>x.id===id);
+      if(!r.ok){alert(await vsReadError(r,'Failed. Please try again.'));return;}
+      const t=vsFind(id);
       if(t){t.vendorDone=null;if(!t.notes)t.notes=[];t.notes.push({text:'Unmarked as done by vendor.',type:'vendor',time:new Date().toISOString()});}
       vsRender();
     }catch(e){alert('Network error. Please try again.');}
@@ -9530,10 +9594,10 @@ async function rpQuickDelivered(id) {
     if(!txt)return;
     try{
       const r=await fetch(VAPI,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,action:'addNote',taskId:id,text:txt})});
-      if(!r.ok){alert('Failed to send note.');return;}
-      const t=vTasks.find(x=>x.id===id);
-      if(t){if(!t.notes)t.notes=[];t.notes.push({text:txt,type:'vendor',time:new Date().toISOString()});}
-      vsRender();
+      if(!r.ok){alert(await vsReadError(r,'Failed to send note.'));return;}
+      const t=vsFind(id);
+      if(t){if(!t.notes)t.notes=[];t.notes.push({text:txt,type:'vendor',time:new Date().toISOString(),afterComplete:!!t.recentlyCompleted});}
+      vsPaint();
       // Re-expand the card
       setTimeout(()=>{const el=document.getElementById('vsc-'+id);if(el)el.classList.add('vs-expanded');},10);
     }catch(e){alert('Network error.');}
@@ -9541,7 +9605,7 @@ async function rpQuickDelivered(id) {
 
   window._vsUploadPhotos=async function(id,files){
     if(!files||!files.length)return;
-    const t=vTasks.find(x=>x.id===id);if(!t)return;
+    const t=vsFind(id);if(!t)return;
     const existing=(t.vendorPhotos||[]).length;
     const remaining=MAX_PHOTOS_PER_TASK-existing;
     if(remaining<=0){alert('This task already has '+MAX_PHOTOS_PER_TASK+' photos (max limit).');return;}
@@ -9558,14 +9622,14 @@ async function rpQuickDelivered(id) {
         const r=await fetch(VAPI+'?token='+encodeURIComponent(token)+'&taskId='+encodeURIComponent(id)+'&filename='+encodeURIComponent(fname),{
           method:'POST',headers:{'Content-Type':'image/jpeg'},body:compressed
         });
-        if(!r.ok){if(statusEl)statusEl.textContent='Failed to upload photo '+uploaded+'. Tap to retry.';continue;}
+        if(!r.ok){if(statusEl)statusEl.textContent=await vsReadError(r,'Failed to upload photo '+uploaded+'. Tap to retry.');continue;}
         const data=await r.json();
         if(!t.vendorPhotos)t.vendorPhotos=[];
-        t.vendorPhotos.push({url:data.url,uploadedAt:new Date().toISOString(),uploadedBy:vVendor});
+        t.vendorPhotos.push({url:data.url,uploadedAt:new Date().toISOString(),uploadedBy:vVendor,afterComplete:!!t.recentlyCompleted});
       }catch(e){if(statusEl)statusEl.textContent='Upload error on photo '+uploaded+'.';continue;}
     }
     if(statusEl)statusEl.textContent='';
-    vsRender();
+    vsPaint();
     setTimeout(()=>{const el=document.getElementById('vsc-'+id);if(el)el.classList.add('vs-expanded');},10);
   };
 
@@ -9749,8 +9813,8 @@ async function rpQuickDelivered(id) {
   }
 
   window._vsPickDate=async function(taskId){
-    const t=(vNeedsSched||[]).find(x=>x.id===taskId)||vTasks.find(x=>x.id===taskId);
-    if(!t)return;
+    const t=vsFind(taskId);
+    if(!t||t.recentlyCompleted)return;
     // Ensure the modal container exists
     let modal=document.getElementById('vs-dp-modal');
     if(!modal){
