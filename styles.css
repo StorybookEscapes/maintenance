@@ -561,14 +561,27 @@ textarea{resize:vertical;min-height:76px}
 .combined-sms-title{display:none}
 
 /* NOTES */
-.notes{display:flex;flex-direction:column;gap:4px;margin-bottom:6px;max-height:160px;overflow-y:auto;scrollbar-width:thin}
-.note{background:var(--surface2);border-radius:7px;padding:8px 12px;font-size:.79rem;line-height:1.5}
-.note-text{white-space:pre-wrap}
+.notes{display:flex;flex-direction:column;gap:4px;margin-bottom:6px;max-height:440px;overflow-y:auto;scrollbar-width:thin}
+.note{background:var(--surface2);border-radius:7px;padding:8px 12px;font-size:.79rem;line-height:1.5;min-width:0}
+/* Stored newlines, including blank lines between paragraphs and bullets, stay visible.
+   overflow-wrap keeps a long token inside the card instead of widening the layout. */
+.note-text,
+.vs-note-text,
+.pvs-note,
+.pvs-note-body,
+.pj-note-text,
+.vp-note-text,
+.vp-job-note,
+.vp-summary,
+.vc-note,
+.rc-note,
+.pp-rel-note{white-space:pre-wrap;overflow-wrap:anywhere}
 .note-meta{font-size:.66rem;color:var(--text3);margin-bottom:3px}
 .note.admin .note-meta{color:var(--green-mid);font-weight:600}
 .note.vendor .note-meta{color:#2e5f8a;font-weight:600}
-.note-row{display:flex;gap:6px}
-.note-row input{flex:1}
+.note-row{display:flex;gap:6px;align-items:flex-start}
+.note-row input,.note-row textarea{flex:1;min-width:0}
+.note-row textarea{min-height:64px;max-height:200px;line-height:1.45;overflow-wrap:anywhere}
 
 /* MINI CAL */
 .mini-strip{display:flex;gap:4px;overflow-x:auto;padding:3px 0 8px}
@@ -673,7 +686,7 @@ textarea{resize:vertical;min-height:76px}
 .dm-fold-arrow{font-size:.55rem;color:var(--text3);transition:transform .25s cubic-bezier(.4,0,.2,1);flex-shrink:0}
 .dm-foldout.open .dm-fold-arrow{transform:rotate(90deg)}
 .dm-fold-body{max-height:0;overflow:hidden;transition:max-height .32s cubic-bezier(.4,0,.2,1),opacity .22s ease;opacity:0;border-top:0 solid var(--border)}
-.dm-foldout.open .dm-fold-body{max-height:600px;opacity:1;border-top:1.5px solid var(--border)}
+.dm-foldout.open .dm-fold-body{max-height:760px;opacity:1;border-top:1.5px solid var(--border);overflow-y:auto}
 .dm-fold-inner{padding:12px 14px}
 
 /* ── Detail Modal: Badge system (category + status + urgent) ── */
@@ -1077,7 +1090,9 @@ textarea{resize:vertical;min-height:76px}
 .vs-card-badges{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
 .vs-urgent{background:var(--red);color:#fff;font-size:.6rem;font-weight:700;padding:2px 8px;border-radius:20px;text-transform:uppercase}
 .vs-card-detail{max-height:0;overflow:hidden;padding:0 16px;border-top:0 solid var(--border);transition:max-height .4s ease,padding .4s ease,border-top-width .1s ease;opacity:0}
-.vs-card.vs-expanded .vs-card-detail{max-height:800px;padding:14px 16px 16px;border-top:1px solid var(--border);opacity:1;transition:max-height .4s ease,padding .4s ease,border-top-width .1s ease,opacity .3s ease .1s}
+/* Tall enough for a multi-paragraph note plus photos and the filter panel.
+   Anything beyond this scrolls inside the card instead of clipping the note or Send button. */
+.vs-card.vs-expanded .vs-card-detail{max-height:3600px;overflow-y:auto;padding:14px 16px 16px;border-top:1px solid var(--border);opacity:1;transition:max-height .4s ease,padding .4s ease,border-top-width .1s ease,opacity .3s ease .1s}
 .vs-detail-row{display:flex;gap:8px;margin-bottom:8px;font-size:.82rem}
 .vs-detail-label{color:var(--text3);min-width:80px;flex-shrink:0;font-weight:500}
 .vs-detail-val{color:var(--text);word-break:break-word}
@@ -1087,11 +1102,12 @@ textarea{resize:vertical;min-height:76px}
 .vs-photos .vs-photo-label{font-size:.6rem;color:var(--text3);text-align:center;margin-top:3px}
 .vs-photo-upload{display:flex;align-items:center;gap:10px;padding:12px 16px;border:2px dashed var(--border);border-radius:var(--radius);background:var(--surface2);cursor:pointer;transition:border-color .2s}
 .vs-photo-upload:hover{border-color:var(--green)}
-.vs-notes{margin-top:12px}
-.vs-note{padding:8px 12px;background:var(--surface2);border-radius:8px;margin-bottom:6px;font-size:.82rem}
+.vs-notes{margin-top:12px;min-width:0}
+.vs-note{padding:8px 12px;background:var(--surface2);border-radius:8px;margin-bottom:6px;font-size:.82rem;min-width:0}
 .vs-note-meta{font-size:.7rem;color:var(--text3);margin-bottom:2px}
-.vs-note-input{display:flex;gap:8px;margin-top:8px}
-.vs-note-input textarea{flex:1;padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-family:inherit;font-size:.82rem;resize:none;min-height:36px}
+.vs-note-text{line-height:1.45}
+.vs-note-input{display:flex;gap:8px;margin-top:8px;align-items:flex-start}
+.vs-note-input textarea{flex:1;min-width:0;padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-family:inherit;font-size:.82rem;resize:vertical;min-height:44px;max-height:220px;line-height:1.45;overflow-wrap:anywhere}
 .vs-note-input button{padding:8px 16px;border-radius:8px;background:var(--green);color:#fff;border:none;font-family:inherit;font-size:.78rem;font-weight:500;cursor:pointer;white-space:nowrap}
 .vs-done-bar{padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .vs-done-btn{padding:10px 20px;border-radius:8px;font-family:inherit;font-size:.85rem;font-weight:600;cursor:pointer;border:none;transition:all .15s}
@@ -1791,8 +1807,10 @@ textarea{resize:vertical;min-height:76px}
 .pj-notes-title{font-size:.68rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--green);font-weight:700;margin-bottom:10px}
 .pj-note{padding:8px 0;border-bottom:1px solid var(--green-light)}
 .pj-note:last-child{border-bottom:none}
-.pj-note-text{font-size:.84rem;color:var(--text);line-height:1.4}
+.pj-note-text{font-size:.84rem;color:var(--text);line-height:1.45}
 .pj-note-meta{font-size:.66rem;color:var(--text3);margin-top:3px}
+.pj-note-add{margin-top:10px;display:flex;gap:8px;align-items:flex-start}
+.pj-note-add textarea{flex:1;min-width:0;font-size:.82rem;min-height:64px;max-height:220px;line-height:1.45;overflow-wrap:anywhere}
 
 /* Import Wizard */
 .pj-step-indicator{display:flex;gap:6px;margin-bottom:18px}
@@ -1933,9 +1951,10 @@ textarea{resize:vertical;min-height:76px}
 .pvs-row-info{flex:1;min-width:0}
 .pvs-row-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .pvs-completed-by{font-size:.68rem;color:#2d6a3f;font-weight:500}
-.pvs-notes{margin-top:6px;padding-top:6px;border-top:1px dashed #e8ede8}
-.pvs-note{font-size:.74rem;color:#4a6350;margin-bottom:4px;line-height:1.4}
-.pvs-note-who{font-weight:600;color:#2d6a3f;font-size:.68rem}
+.pvs-notes{margin-top:6px;padding-top:6px;border-top:1px dashed #e8ede8;min-width:0}
+.pvs-note{font-size:.74rem;color:#4a6350;margin-bottom:6px;line-height:1.45;min-width:0}
+.pvs-note-who{display:block;font-weight:600;color:#2d6a3f;font-size:.68rem;margin-bottom:2px}
+.pvs-note-body{min-width:0}
 .pvs-pdf-hint{font-size:.64rem;color:#2d6a3f;cursor:pointer;text-decoration:underline;text-decoration-style:dotted;margin-left:4px}
 .pvs-row-action{margin-top:6px}
 .pvs-task-done{font-size:.74rem;color:#2d6a3f;font-weight:600;line-height:1.6}
@@ -2271,7 +2290,7 @@ textarea{resize:vertical;min-height:76px}
 .vp-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
 .vp-chip{font-size:.72rem;padding:3px 9px;border:1px solid var(--border);border-radius:12px;background:var(--white);color:var(--text2)}
 .vp-chip b{color:var(--green)}
-.vp-summary{font-size:.8rem;color:var(--text2);margin-top:6px;line-height:1.45}
+.vp-summary{font-size:.8rem;color:var(--text2);margin-top:6px;line-height:1.45;min-width:0}
 .vp-sec{margin-bottom:18px}
 .vp-sec h4{font-family:'Cormorant Garamond',serif;font-size:1.1rem;color:var(--green);font-weight:600;margin:0 0 8px}
 .vp-lbl{font-size:.62rem;font-weight:600;text-transform:uppercase;letter-spacing:.8px;color:var(--text3);margin:12px 0 6px}
@@ -2282,7 +2301,7 @@ textarea{resize:vertical;min-height:76px}
 .vp-note{border-left:3px solid var(--gold,#BD965F);padding:6px 10px;margin-bottom:6px;background:rgba(189,150,95,.06);border-radius:0 6px 6px 0}
 .vp-note-meta{font-size:.66rem;color:var(--text3);display:flex;align-items:center;gap:8px}
 .vp-note-del{margin-left:auto;background:none;border:none;color:var(--text3);font-size:.66rem;cursor:pointer;text-decoration:underline}
-.vp-note-text{font-size:.83rem;white-space:pre-wrap;line-height:1.45}
+.vp-note-text{font-size:.83rem;line-height:1.45;min-width:0}
 .vp-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:6px}
 .vp-stats div{border:1px solid var(--border);border-radius:8px;padding:8px;text-align:center}
 .vp-stats b{display:block;font-size:.95rem;color:var(--green)}
@@ -2293,7 +2312,7 @@ textarea{resize:vertical;min-height:76px}
 .vp-job-main{flex:1;min-width:0}
 .vp-job-prob{font-size:.82rem}
 .vp-job-sub{font-size:.7rem;color:var(--text3)}
-.vp-job-note{font-size:.74rem;color:var(--text2);margin-top:2px}
+.vp-job-note{font-size:.74rem;color:var(--text2);margin-top:2px;min-width:0}
 .vp-routine summary{cursor:pointer;font-size:.74rem;font-weight:600;color:var(--text2);margin:12px 0 6px}
 @media (max-width:600px){.vp-stats{grid-template-columns:repeat(2,1fr)}.vp-note-add{flex-direction:column}.vp-note-add .btn{align-self:flex-end}}
 

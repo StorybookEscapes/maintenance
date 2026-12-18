@@ -2916,7 +2916,7 @@ function renderRecurring(){
         <div class="rc-name">${r.name}</div>
         <div class="rc-meta">${pn}</div>
         ${r.vendor?`<div class="rc-meta" style="margin-top:2px">${r.vendor}</div>`:''}
-        ${r.notes?`<div style="font-size:.7rem;color:var(--text3);margin-top:3px">${r.notes.substring(0,85)}${r.notes.length>85?'...':''}</div>`:''}
+        ${r.notes?`<div class="rc-note" style="font-size:.7rem;color:var(--text3);margin-top:3px">${escHtml(r.notes.substring(0,85))}${r.notes.length>85?'...':''}</div>`:''}
         ${r.nextDue?`<div class="rc-next">Next due: <strong>${r.nextDue}</strong></div>`:''}
       </div><div class="rc-actions">
         <span class="freq-b">${FL[r.frequency]||r.frequency}</span>
@@ -3360,7 +3360,7 @@ function onCatChange(){
         <div><div class="vsn">${v.name}</div><div class="vsr">${v.role}</div><div class="vsp">${v.phone}</div></div>
         <button class="btn btn-g" style="flex-shrink:0" onclick="document.getElementById('f-vendor').value='${v.name.replace(/'/g,"\\'")}';this.style.outline='2px solid var(--green)'">Use</button>
       </div>
-      ${v.note?`<div style="font-size:.73rem;color:var(--text2);margin-top:4px">${v.note}</div>`:''}
+      ${v.note?`<div class="vc-note">${escHtml(v.note)}</div>`:''}
     </div>`).join('');
 }
 let _taskCreationAttempt=null,_taskCreateBusy=false,_taskCreateLockedControls=null;
@@ -3995,7 +3995,7 @@ async function renderDetailVendors(t,p){
         ${isAssigned?contactBtns:''}
         ${showAssign?`<div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0"><button class="btn btn-g" onclick="assignVendor('${v.name.replace(/'/g,"\\'")}')">Assign</button><button class="btn" style="font-size:.7rem;padding:4px 8px;background:var(--gold);color:#fff;border-color:var(--gold)" onclick="letVendorSchedule('${v.name.replace(/'/g,"\\'")}')" title="Assign and let vendor pick their own date">Let vendor schedule</button></div>`:''}
       </div>
-      <div style="font-size:.72rem;color:var(--text2);margin:4px 0 6px">${v.note}</div>
+      ${v.note?`<div class="vc-note" style="margin:4px 0 6px">${escHtml(v.note)}</div>`:''}
       <button class="sms-toggle" onclick="this.classList.toggle('open');this.nextElementSibling.classList.toggle('open')">
         <span class="sms-toggle-label">Ready-to-Send Text Message</span>
         <span class="sms-toggle-arrow">&#x25BC;</span>
@@ -5671,7 +5671,7 @@ function renderVendors(){
         <button class="btn btn-g" onclick="saveEmail('${v.id}')">Save</button>
         <button class="btn" onclick="document.getElementById('ef-${v.id}').style.display='none'">Cancel</button>
       </div>`;
-      h+=v.note?`<div class="vc-note">${v.note}</div>`:'';
+      h+=v.note?`<div class="vc-note">${escHtml(v.note)}</div>`:'';
       h+=v.invoices&&v.invoices.length?`<div class="vc-inv-toggle" onclick="toggleVendorInvoices('${v.id}')">Invoices (${v.invoices.length})</div><div class="vc-inv-list" id="vinv-${v.id}" style="display:none">${v.invoices.slice().reverse().map(inv=>{const d=inv.createdAt?new Date(inv.createdAt).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'';return`<div class="vc-inv-row"><span class="vc-inv-id">${inv.id}</span><span class="vc-inv-date">${d}</span><span class="vc-inv-total">${inv.total>0?'$'+inv.total.toFixed(2):'—'}</span><button class="btn" style="padding:2px 8px;font-size:.68rem" onclick="regenInvoice('${inv.vendor.replace(/'/g,"\\'")}','${inv.method}','${inv.date}',${JSON.stringify(inv.taskIds).replace(/"/g,'&quot;')})">View</button></div>`;}).join('')}</div>`:'';
       h+=`</div></div>`; // close vc-info, vc-top
       // Action button row: Text | Call | Schedule Link | Edit
@@ -8950,7 +8950,7 @@ async function rpQuickDelivered(id) {
         const notesHtml=visibleNotes.length?`<div class="pvs-notes">${visibleNotes.map(n=>{
           const who=n.by||'Storybook Escapes';
           const when=n.time?new Date(n.time).toLocaleDateString():'';
-          return `<div class="pvs-note"><span class="pvs-note-who">${who}${when?' · '+when:''}</span> ${n.text.replace(/</g,'&lt;')}</div>`;
+          return `<div class="pvs-note"><div class="pvs-note-who">${escHtml(who)}${when?' · '+escHtml(when):''}</div><div class="pvs-note-body">${escHtml(n.text)}</div></div>`;
         }).join('')}</div>`:'';
         html+=`<div class="pvs-row ${item.status==='fail'?'pvs-row-fail':'pvs-row-pass'} ${isComplete?'pvs-row-done':''}" id="vsp-${project_id}-${item.item_id}">
           <div class="pvs-row-banner">${checkHtml}
@@ -9178,7 +9178,7 @@ async function rpQuickDelivered(id) {
     const notes=filteredNotes.map(n=>{
       const who=n.type==='vendor'?'You':(n.by||'Storybook Escapes');
       const late=n.afterComplete?' · Added after completion':'';
-      return`<div class="vs-note"><div class="vs-note-meta">${who} — ${new Date(n.time).toLocaleString()}${late}</div><div>${n.text.replace(/</g,'&lt;')}</div></div>`;
+      return`<div class="vs-note"><div class="vs-note-meta">${escHtml(who)} — ${escHtml(new Date(n.time).toLocaleString())}${escHtml(late)}</div><div class="vs-note-text">${escHtml(n.text)}</div></div>`;
     }).join('');
     // Undated tasks can't be marked complete — vendor must pick a date first.
     // The circle-check is hidden; a "Needs a date" chip takes its slot.
@@ -9220,7 +9220,7 @@ async function rpQuickDelivered(id) {
         ${(vIsAgenda&&!done&&!locked)?`<div class="vs-change-date-row"><button class="${t.date?'vs-change-date-btn':'vs-pick-date-btn-lg'}" onclick="window._vsPickDate('${t.id}')"><svg viewBox="0 0 24 24" width="${t.date?12:14}" height="${t.date?12:14}" fill="currentColor"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z"/></svg> ${t.date?'Change date':'Pick a date'}</button></div>`:''}
         <div class="vs-notes">${notes}
           <div class="vs-note-input">
-            <textarea id="vsn-${t.id}" placeholder="Leave a note..." rows="1"></textarea>
+            <textarea id="vsn-${t.id}" placeholder="Leave a note..." rows="2"></textarea>
             <button onclick="window._vsAddNote('${t.id}')">Send</button>
           </div>
         </div>
@@ -10880,7 +10880,7 @@ function ppRenderConnected(arr) {
       });
     }
     if (rel.notes) {
-      h += `<div style="flex-basis:100%;font-size:.72rem;color:var(--text2);padding:4px 4px 8px;line-height:1.4">${ppEsc(rel.notes)}</div>`;
+      h += `<div class="pp-rel-note" style="flex-basis:100%;font-size:.72rem;color:var(--text2);padding:4px 4px 8px;line-height:1.4">${ppEsc(rel.notes)}</div>`;
     }
   });
   h += '</div>';
