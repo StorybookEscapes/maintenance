@@ -384,8 +384,8 @@ function pjShowDetail(pid) {
       html += `<div class="pj-note"><div class="pj-note-text">${escHtml(n.text)}</div><div class="pj-note-meta">${escHtml(n.by)} · ${new Date(n.time).toLocaleDateString()}</div></div>`;
     });
   }
-  html += `<div style="margin-top:10px;display:flex;gap:8px">
-    <input type="text" id="pj-note-input" placeholder="Add a note..." style="flex:1;font-size:.82rem">
+  html += `<div class="pj-note-add">
+    <textarea id="pj-note-input" rows="2" placeholder="Add a note..." onkeydown="if((event.metaKey||event.ctrlKey)&&event.key==='Enter'){event.preventDefault();pjAddNote('${pid}');}"></textarea>
     <button class="btn btn-g" onclick="pjAddNote('${pid}')" style="font-size:.76rem">Add</button>
   </div></div>`;
 
@@ -1496,7 +1496,7 @@ async function _atomicImpl_pjCreateProject() {
       const notesHtml = notes.length ? `<div class="pvs-notes">${notes.map(n => {
         const who = n.by || 'Storybook Escapes';
         const when = n.time ? new Date(n.time).toLocaleDateString() : '';
-        return `<div class="pvs-note"><span class="pvs-note-who">${who}${when ? ' · ' + when : ''}</span> ${n.text.replace(/</g,'&lt;')}</div>`;
+        return `<div class="pvs-note"><div class="pvs-note-who">${escHtml(who)}${when ? ' · ' + escHtml(when) : ''}</div><div class="pvs-note-body">${escHtml(n.text)}</div></div>`;
       }).join('')}</div>` : '';
 
       rows += `<div class="pvs-row ${item.status === 'fail' ? 'pvs-row-fail' : 'pvs-row-pass'} ${isComplete ? 'pvs-row-done' : ''}" id="pvs-item-${item.item_id}">
